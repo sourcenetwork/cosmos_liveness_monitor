@@ -36,8 +36,8 @@ var cmd = &cobra.Command{
 		}
 
 		status := monitor.NewChainStatusSync(monitor.ChainStatus{
-			Healthy: false,
-			Height:  0,
+			Healthy:    false,
+			LastHeight: 0,
 		})
 
 		client, err := monitor.NewCometClient(cfg.CometRPCAddr)

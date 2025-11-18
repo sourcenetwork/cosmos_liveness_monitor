@@ -12,7 +12,7 @@ import (
 type ChainStatus struct {
 	LastBlockTime time.Time
 	Healthy       bool
-	Height        uint64
+	LastHeight    uint64
 }
 
 type ChainStatusSync struct {
@@ -52,6 +52,23 @@ func NewMonitor(tolerance time.Duration, client BlockEventClient, status *ChainS
 	}
 }
 
+func (m *Monitor) HandleBlock(ev comettypes.EventDataNewBlockHeader) {
+	st := ChainStatus{
+		Healthy:       true,
+		LastHeight:    uint64(ev.Header.Height),
+		LastBlockTime: ev.Header.Time,
+	}
+	m.status.SetStatus(st)
+	m.metrics.SetHealthy()
+}
+
+func (m *Monitor) HandleTimeout() {
+	st := m.status.GetStatus()
+	st.Healthy = false
+	m.status.SetStatus(st)
+	m.metrics.SetFaulty()
+}
+
 func (m *Monitor) Run(ctx context.Context) error {
 	ch, err := m.client.Subscribe(ctx)
 	if err != nil {
@@ -65,21 +82,12 @@ func (m *Monitor) Run(ctx context.Context) error {
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-timer.C:
-			st := m.status.GetStatus()
-			st.Healthy = false
-			m.status.SetStatus(st)
-			m.metrics.SetFaulty()
+			m.HandleTimeout()
 			log.Printf("ERROR: Timer expired with no new blocks")
 			timer.Reset(m.tolerance)
 		case result := <-ch:
 			ev := result.Data.(comettypes.EventDataNewBlockHeader)
-			st := ChainStatus{
-				Healthy:       true,
-				Height:        uint64(ev.Header.Height),
-				LastBlockTime: ev.Header.Time,
-			}
-			m.status.SetStatus(st)
-			m.metrics.SetHealthy()
+			m.HandleBlock(ev)
 			log.Printf("Block received")
 			timer.Reset(m.tolerance)
 		}
