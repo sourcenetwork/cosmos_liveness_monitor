@@ -1,4 +1,4 @@
-module github.com/sourcenetwork/cosmos_liveness_probe
+module github.com/sourcenetwork/cosmos_liveness_monitor
 
 go 1.24.6
 
