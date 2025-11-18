@@ -5,8 +5,8 @@ import "github.com/prometheus/client_golang/prometheus"
 // NewMetrics creates a new instance the instrument set object
 func NewMetrics(reg *prometheus.Registry) *Metrics {
 	livenessGauge := prometheus.NewGaugeVec(prometheus.GaugeOpts{
-		Namespace: "network-operator",
-		Subsystem: "cosmos-liveness-monitor",
+		Namespace: "networkoperator",
+		Subsystem: "livenessmonitor",
 		Name:      "liveness",
 		Help:      "liveness tracks the liveness of the chain. If liveness is 0, it means the chain has stalled or hung up",
 	}, nil)
